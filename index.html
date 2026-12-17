@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<title>Пирамида ойыны</title>
+<meta name="claude:search" content="Пирамида ойыны (Pyramid Game) корей дорамасына негізделген ойын. Ойыншылар аттарын тіркейді, жасырын дауыс береді, нәтижесінде сынып пирамидасы құрылады. Қара-қызыл қараңғы стильде, бір телефонмен кезекпен ойнайды.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f1ee;--fg:#1c1b1f;--card:#fff;--mut:#6b6670;--acc:#b3122d;--bd:#ddd6d0;--top:#2d6a4f;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0d10;--fg:#f1eef2;--card:#1a181d;--mut:#9a94a2;--acc:#e0364f;--bd:#2c2930;--top:#52b788;}}
+:root[data-theme="dark"]{--bg:#0e0d10;--fg:#f1eef2;--card:#1a181d;--mut:#9a94a2;--acc:#e0364f;--bd:#2c2930;--top:#52b788;}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:8px 0 2px;letter-spacing:.5px}
+h1 span{color:var(--acc)}
+h2{font-size:20px;margin:6px 0 10px}
+p{color:var(--mut);line-height:1.45;margin:6px 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:16px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:13px 16px;font-weight:600;background:var(--acc);color:#fff;width:100%;margin-top:8px}
+button.sec{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px}.row button{margin-top:0}
+.chip{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;margin-top:8px}
+.chip b{font-weight:600}.chip i{font-style:normal;color:var(--acc);cursor:pointer;padding:0 6px}
+.opt{background:var(--card);color:var(--fg);border:1px solid var(--bd);text-align:left}
+.opt.sel{border-color:var(--acc);background:var(--acc);color:#fff}
+.big{font-size:28px;text-align:center;margin:26px 0 6px;font-weight:700}
+.lvl{display:flex;justify-content:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.cell{flex:1 1 0;min-width:70px;max-width:150px;padding:10px 6px;text-align:center;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;font-size:15px}
+.cell small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:2px}
+.lvl.first .cell{border-color:var(--top);color:var(--top)}
+.lvl.last .cell{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc)}
+.tag{text-align:center;font-size:12px;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:1px}
+.prog{height:5px;background:var(--bd);border-radius:5px;overflow:hidden;margin:10px 0}.prog div{height:100%;background:var(--acc)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var S={screen:'setup',players:[],order:[],round:0,vi:0,votes:{},pick:null};
+var app=document.getElementById('app');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function head(){return '<h1>ПИРАМИДА <span>ОЙЫНЫ</span></h1>'}
+function render(){
+ var h=head();
+ if(S.screen==='setup'){
+  h+='<p>Ойыншылардың аттарын тіркеңіз (кемінде 4, ең көбі 20). Әр раундта барлығы жасырын дауыс береді: ең көп дауыс алған — пирамиданың ең төменгі қабатына түседі.</p>'+
+  '<div class="card"><div class="row"><input id="nm" placeholder="Ойыншы аты" maxlength="16"><button style="width:auto" onclick="addP()">+</button></div>'+
+  S.players.map(function(p,i){return '<div class="chip"><b>'+(i+1)+'. '+esc(p)+'</b><i onclick="delP('+i+')">✕</i></div>'}).join('')+'</div>'+
+  '<button '+(S.players.length<4?'disabled':'')+' onclick="startGame()">Ойынды бастау</button>';
+ }
+ else if(S.screen==='pass'){
+  var v=S.order[S.vi];
+  h+='<div class="prog"><div style="width:'+(S.vi/S.order.length*100)+'%"></div></div><p>Раунд '+S.round+' · дауыс беру '+(S.vi+1)+'/'+S.order.length+'</p>'+
+  '<div class="big">'+esc(v)+'</div><p style="text-align:center">Телефонды осы ойыншыға беріңіз. Басқалар қарамасын!</p>'+
+  '<button onclick="S.screen=\'vote\';S.pick=null;render()">Мен '+esc(v)+'-мін, дайынмын</button>';
+ }
+ else if(S.screen==='vote'){
+  var v2=S.order[S.vi];
+  h+='<h2>'+esc(v2)+', кімді төменге түсіресің?</h2><p>Дауыс жасырын болады.</p>'+
+  S.order.filter(function(p){return p!==v2}).map(function(p){return '<button class="opt'+(S.pick===p?' sel':'')+'" onclick="S.pick=this.dataset.n;render()" data-n="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+
+  '<button style="margin-top:16px" '+(S.pick?'':'disabled')+' onclick="castVote()">Растау</button>';
+ }
+ else if(S.screen==='result'){
+  h+='<h2>Раунд '+S.round+' нәтижесі</h2>';
+  var n=S.order.length,sizes=[],k=1,left=n;
+  while(left>0){var t=Math.min(k,left);sizes.push(t);left-=t;k++}
+  var idx=0;
+  h+='<div class="tag">▲ Ең жоғарғы қабат</div>';
+  sizes.forEach(function(sz,li){
+   var cls='lvl'+(li===0?' first':'')+(li===sizes.length-1?' last':'');
+   h+='<div class="'+cls+'">';
+   for(var j=0;j<sz;j++){var p=S.order[idx++];h+='<div class="cell">'+esc(p)+'<small>'+(S.last[p]||0)+' дауыс</small></div>'}
+   h+='</div>';
+  });
+  h+='<div class="tag">▼ Ең төменгі қабат</div>'+
+  '<div class="card" style="text-align:center">Төменгі қабатта: <b>'+esc(S.order[n-1])+'</b></div>'+
+  '<button onclick="nextRound()">Келесі раунд</button><button class="sec" onclick="S.screen=\'setup\';render()">Ойыншыларды өзгерту</button>';
+ }
+ app.innerHTML=h;
+}
+function addP(){
+ var el=document.getElementById('nm'),v=el.value.trim();
+ if(!v||S.players.length>=20)return;
+ if(S.players.indexOf(v)>-1){el.value='';return}
+ S.players.push(v);render();document.getElementById('nm').focus();
+}
+function delP(i){S.players.splice(i,1);render()}
+function startGame(){S.order=S.players.slice();S.round=0;nextRound()}
+function nextRound(){
+ S.round++;S.vi=0;S.votes={};S.order.forEach(function(p){S.votes[p]=0});
+ S.prev=S.order.slice();
+ S.screen='pass';render();
+}
+function castVote(){
+ S.votes[S.pick]++;S.vi++;S.pick=null;
+ if(S.vi>=S.order.length){finish()}else{S.screen='pass';render()}
+}
+function finish(){
+ var prev=S.prev;
+ S.last=S.votes;
+ S.order=prev.slice().sort(function(a,b){
+  if(S.votes[a]!==S.votes[b])return S.votes[a]-S.votes[b];
+  return prev.indexOf(a)-prev.indexOf(b);
+ });
+ S.screen='result';render();
+}
+render();
+</script>
+</body>
+</html>
